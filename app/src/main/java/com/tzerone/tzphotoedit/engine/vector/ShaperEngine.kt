@@ -804,15 +804,18 @@ object ShaperEngine {
             }
         }
 
-        // 2. Droplet (teardrop): narrow pointed top + wide rounded bottom
-        if (h >= w * 0.78f && areaRatio in 0.38f..0.80f) {
+        // 2. Droplet (teardrop): narrow pointed top + wide rounded bottom (never steal crisp triangles)
+        if (cornerCount >= 5 && h >= w * 0.90f && areaRatio in 0.56f..0.82f) {
             val topBand = pts.filter { it.y <= minY + h * 0.28f }
             val bottomBand = pts.filter { it.y >= minY + h * 0.52f && it.y <= maxY - h * 0.06f }
-            if (topBand.isNotEmpty() && bottomBand.isNotEmpty()) {
+            val lowestBand = pts.filter { it.y >= maxY - h * 0.12f }
+            if (topBand.isNotEmpty() && bottomBand.isNotEmpty() && lowestBand.isNotEmpty()) {
                 val topSpan = (topBand.maxOf { it.x } - topBand.minOf { it.x }) / w
                 val botSpan = (bottomBand.maxOf { it.x } - bottomBand.minOf { it.x }) / w
+                val lowestSpan = (lowestBand.maxOf { it.x } - lowestBand.minOf { it.x }) / w
                 val topCenterDist = abs(topBand.map { it.x }.average().toFloat() - cx) / w
-                if (topSpan <= 0.48f && botSpan >= 0.65f && topSpan < botSpan * 0.72f && topCenterDist <= 0.24f) {
+                val roundedBottom = lowestSpan < botSpan * 0.90f
+                if (roundedBottom && topSpan <= 0.48f && botSpan >= 0.65f && topSpan < botSpan * 0.72f && topCenterDist <= 0.24f) {
                     return RecognizedShaperKind.DROPLET
                 }
             }
